@@ -3,9 +3,10 @@ import com.bobobo.plugins.xpextractor.XpExtractor;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.ChatColor;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.Material;
+import java.util.Map;
 public class Command implements CommandExecutor {
     private final XpExtractor plugin;
     public Command(XpExtractor plugin) {
@@ -94,18 +95,22 @@ public class Command implements CommandExecutor {
         int fullStacks = bottlesToGive / maxStackSize;
         int remainder = bottlesToGive % maxStackSize;
         for (int i = 0; i < fullStacks; i++) {
-            ItemStack stack = new ItemStack(bottleItem, maxStackSize);
-            player.getInventory().addItem(stack);
+            giveOrDrop(player, new ItemStack(bottleItem, maxStackSize));
         }
         if (remainder > 0) {
-            ItemStack stack = new ItemStack(bottleItem, remainder);
-            player.getInventory().addItem(stack);
+            giveOrDrop(player, new ItemStack(bottleItem, remainder));
         }
         String successMessage = plugin.getMessageManager().getMessage("convert_success")
                 .replace("%exp%", String.valueOf(expToConvert))
                 .replace("%bottles%", String.valueOf(bottlesToGive));
         player.sendMessage(colorize(successMessage));
         return true;
+    }
+    private void giveOrDrop(Player player, ItemStack stack) {
+        Map<Integer, ItemStack> leftovers = player.getInventory().addItem(stack);
+        for (ItemStack leftover : leftovers.values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), leftover);
+        }
     }
     private String colorize(String message) {
         return ChatColor.translateAlternateColorCodes('&', message);
