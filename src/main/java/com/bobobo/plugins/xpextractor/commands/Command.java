@@ -91,26 +91,35 @@ public class Command implements CommandExecutor {
             }
         }
         removeExperience(player, expToConvert);
+        int droppedBottles = 0;
         int maxStackSize = bottleItem.getMaxStackSize();
         int fullStacks = bottlesToGive / maxStackSize;
         int remainder = bottlesToGive % maxStackSize;
         for (int i = 0; i < fullStacks; i++) {
-            giveOrDrop(player, new ItemStack(bottleItem, maxStackSize));
+            droppedBottles += giveOrDrop(player, new ItemStack(bottleItem, maxStackSize));
         }
         if (remainder > 0) {
-            giveOrDrop(player, new ItemStack(bottleItem, remainder));
+            droppedBottles += giveOrDrop(player, new ItemStack(bottleItem, remainder));
         }
         String successMessage = plugin.getMessageManager().getMessage("convert_success")
                 .replace("%exp%", String.valueOf(expToConvert))
                 .replace("%bottles%", String.valueOf(bottlesToGive));
         player.sendMessage(colorize(successMessage));
+        if (droppedBottles > 0) {
+            String droppedMessage = plugin.getMessageManager().getMessage("inventory_full_drop")
+                    .replace("%bottles%", String.valueOf(droppedBottles));
+            player.sendMessage(colorize(droppedMessage));
+        }
         return true;
     }
-    private void giveOrDrop(Player player, ItemStack stack) {
+    private int giveOrDrop(Player player, ItemStack stack) {
         Map<Integer, ItemStack> leftovers = player.getInventory().addItem(stack);
+        int droppedAmount = 0;
         for (ItemStack leftover : leftovers.values()) {
+            droppedAmount += leftover.getAmount();
             player.getWorld().dropItemNaturally(player.getLocation(), leftover);
         }
+        return droppedAmount;
     }
     private String colorize(String message) {
         return ChatColor.translateAlternateColorCodes('&', message);
